@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard Pengrajin | KanuKai</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="js/auth.js"></script>
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="logo"><img src="images/logo.png" alt="Logo KanuKai" class="logo-img">KanuKai</a>
+
+      <div class="nav-search-bar" onclick="bukaCari()">
+        <input type="text" placeholder="Cari orderan, layanan, atau pengrajin..." readonly>
+        <button type="button" class="nav-search-btn">🔍 Cari</button>
+      </div>
+
+      <div class="nav-links">
+        <a href="index.html">Beranda</a>
+        <a href="pengrajin.html" class="aktif">Dashboard Pengrajin</a>
+      </div>
+
+      <div class="nav-icons">
+        <div id="nav-akun"></div>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <div class="hero-wrap">
+      <header class="hero hero-compact">
+        <div class="hero-card">
+          <span class="hero-pill">✦ AREA PENGRAJIN</span>
+          <h1>Orderan Masuk & Negosiasi</h1>
+          <p>Ambil orderan yang sesuai keahlianmu, ajukan penawaran harga & estimasi waktu, lalu kelola progres pengerjaan.</p>
+        </div>
+      </header>
+    </div>
+
+    <section class="section">
+      <p class="peringatan" id="info-status" style="display: none;"></p>
+
+      <div class="ringkasan">
+        <div class="stat-card"><strong id="p-tersedia">0</strong><span>Orderan Tersedia</span></div>
+        <div class="stat-card"><strong id="p-nego">0</strong><span>Negosiasi Aktif</span></div>
+        <div class="stat-card"><strong id="p-proyek">0</strong><span>Proyek Aktif / Selesai</span></div>
+        <div class="stat-card"><strong id="p-rating">★ -</strong><span>Rating Kamu</span></div>
+      </div>
+
+      <div class="tabs" id="tabs-pengrajin">
+        <button type="button" class="tab-btn aktif" data-tab="masuk" onclick="gantiTabPengrajin('masuk')">Orderan Masuk</button>
+        <button type="button" class="tab-btn" data-tab="nego" onclick="gantiTabPengrajin('nego')">Negosiasi Saya</button>
+        <button type="button" class="tab-btn" data-tab="proyek" onclick="gantiTabPengrajin('proyek')">Proyek & Progres</button>
+        <button type="button" class="tab-btn" data-tab="profil" onclick="gantiTabPengrajin('profil')">Profil & Keahlian</button>
+      </div>
+
+      <div class="list" id="konten-pengrajin"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-bottom">© 2026 KanuKai — Dashboard Pengrajin Terverifikasi.</div>
+  </footer>
+
+  <script src="js/pengrajin.js"></script>
+</body>
+</html>
