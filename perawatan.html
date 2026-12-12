@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Perawatan Furniture | KanuKai</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="js/auth.js"></script>
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="logo"><img src="images/logo.png" alt="Logo KanuKai" class="logo-img">KanuKai</a>
+
+      <div class="nav-search-bar" onclick="bukaCari()">
+        <input type="text" placeholder="Cari layanan atau pengrajin..." readonly>
+        <button type="button" class="nav-search-btn">🔍 Cari</button>
+      </div>
+
+      <div class="nav-links">
+        <a href="index.html">Beranda</a>
+        <a href="pembuatan.html">Pembuatan</a>
+        <a href="perawatan.html" class="aktif">Perawatan</a>
+        <a href="customer.html">Negosiasi</a>
+      </div>
+
+      <div class="nav-icons">
+        <div id="nav-akun"></div>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <div class="hero-wrap">
+      <header class="hero hero-compact">
+        <div class="hero-card">
+          <span class="hero-pill">✦ LAYANAN PERAWATAN & PERBAIKAN</span>
+          <h1>Formulir Perawatan Furniture</h1>
+          <p>Jelaskan kondisi furnituremu, lalu langsung masuk ke <strong>Menu Negosiasi</strong> untuk membandingkan penawaran para pengrajin.</p>
+        </div>
+      </header>
+    </div>
+
+    <section class="section">
+      <form class="form" id="form-perawatan" onsubmit="kirimFormPerawatan(event)">
+
+        <div class="wizard-progres" id="wizard-progres">
+          <div class="wizard-titik aktif"><span>1</span><small>Layanan</small></div>
+          <div class="wizard-titik"><span>2</span><small>Kondisi</small></div>
+          <div class="wizard-titik"><span>3</span><small>Foto &amp; Cek</small></div>
+        </div>
+
+        <p class="form-error" id="form-error"></p>
+
+        <div class="langkah aktif" id="langkah-1">
+          <div class="field">
+            <label>Furniture apa yang mau dirawat?</label>
+            <div class="kartu-grid" id="pilih-furniture"></div>
+          </div>
+          <div class="field">
+            <label>Jenis perawatan</label>
+            <div class="kartu-grid" id="pilih-perawatan"></div>
+          </div>
+        </div>
+
+        <div class="langkah" id="langkah-2">
+          <div class="field">
+            <label>Apa kondisi furniturenya? (boleh pilih lebih dari satu)</label>
+            <div class="warna-pilihan" id="pilih-kerusakan"></div>
+          </div>
+
+          <div class="field">
+            <label>Jenis kayu</label>
+            <div class="warna-pilihan" id="pilih-kayu"></div>
+          </div>
+
+          <div class="field">
+            <label>Lokasi pengerjaan</label>
+            <div class="kartu-grid kartu-grid-2" id="pilih-lokasi"></div>
+          </div>
+        </div>
+
+        <div class="langkah" id="langkah-3">
+          <div class="field">
+            <label for="catatan-rawat">Catatan Tambahan (opsional)</label>
+            <textarea id="catatan-rawat" rows="3" placeholder="Contoh: kerusakan mulai sejak pindahan, kayu sudah berusia 10 tahun"></textarea>
+          </div>
+
+          <div class="field">
+            <label>Foto Kondisi Furniture (opsional)</label>
+            <label class="area-foto" id="area-foto" for="foto-kondisi">
+              <span class="ikon-foto">📷</span>
+              <strong>Ketuk untuk pilih foto, atau tarik ke sini</strong>
+              <small id="info-foto">Maksimal 3 foto</small>
+            </label>
+            <input type="file" id="foto-kondisi" accept="image/*" multiple style="display:none;" onchange="terimaFoto(this.files)">
+            <div class="preview-foto" id="preview-perawatan"></div>
+          </div>
+
+          <div class="field">
+            <label>Cek Pesananmu</label>
+            <div class="ringkas-box" id="ringkas-box"></div>
+          </div>
+        </div>
+
+        <!-- bar biaya, nempel di bawah -->
+        <div class="wizard-bar">
+          <div class="wizard-harga">
+            <small>Perkiraan biaya awal</small>
+            <strong id="est-harga">Rp0 – Rp0</strong>
+            <small>⏱ <span id="est-waktu">-</span></small>
+          </div>
+          <div class="wizard-tombol">
+            <button type="button" class="btn btn-garis" id="btn-kembali" onclick="kembaliLangkah()">← Kembali</button>
+            <button type="submit" class="btn" id="btn-lanjut">Lanjut →</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-bottom">© 2026 KanuKai — Perawatan & Restorasi Furniture Terpercaya.</div>
+  </footer>
+
+  <script>jagaHalaman("customer", "perawatan.html");</script>
+  <script src="js/perawatan.js"></script>
+</body>
+</html>
