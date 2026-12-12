@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KanuKai — Jasa Pembuatan & Perawatan Furniture</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="js/auth.js"></script>
+</head>
+<body>
+
+  <!-- header + pencarian -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="logo"><img src="images/logo.png" alt="Logo KanuKai" class="logo-img">KanuKai</a>
+
+      <div class="nav-search-bar" onclick="bukaCari()">
+        <input type="text" placeholder="Cari meja jati, perbaikan lemari, Afdy, Gara..." readonly>
+        <button type="button" class="nav-search-btn">🔍 Cari</button>
+      </div>
+
+      <div class="nav-links">
+        <a href="index.html" class="aktif">Beranda</a>
+        <a href="#layanan">Layanan</a>
+        <a href="#pengrajin">Pengrajin</a>
+        <a href="#cara-kerja">Cara Kerja</a>
+      </div>
+
+      <div class="nav-icons">
+        <div id="nav-akun"></div>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <div class="hero-wrap">
+      <header class="hero">
+        <div class="hero-card">
+          <span class="hero-pill">✦ JASA FURNITURE TERPERCAYA</span>
+          <h1>Wujudkan Furniture <em>Impianmu</em> Bersama Pengrajin Ahli</h1>
+          <p>Pesan pembuatan custom atau perawatan furniture, bandingkan penawaran pengrajin terverifikasi, dan negosiasikan harga langsung di aplikasi.</p>
+          <div class="hero-actions">
+            <a href="#layanan" class="btn btn-cream">Pesan Sekarang</a>
+            <a href="#pengrajin" class="btn btn-outline-light">Lihat Pengrajin</a>
+          </div>
+          <div class="hero-trust">
+            <span>Pengrajin terverifikasi</span>
+            <span>Nego harga 2 arah</span>
+            <span>Bayar aman via Escrow</span>
+          </div>
+        </div>
+      </header>
+    </div>
+
+    <div class="quick-menu-wrap">
+      <div class="quick-menu">
+        <button type="button" class="quick-item" onclick="bukaLayananLangsung('pembuatan.html?jenis=Meja')">
+          <div class="quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="3" rx="1"/><path d="M6 10v9M18 10v9"/></svg></div>
+          <span>Buat Meja</span>
+        </button>
+        <button type="button" class="quick-item" onclick="bukaLayananLangsung('pembuatan.html?jenis=Lemari')">
+          <div class="quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M9 12h.01M15 12h.01"/></svg></div>
+          <span>Buat Lemari</span>
+        </button>
+        <button type="button" class="quick-item" onclick="bukaLayananLangsung('pembuatan.html?jenis=Rak')">
+          <div class="quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M4 9h16M4 15h16"/></svg></div>
+          <span>Buat Rak</span>
+        </button>
+        <button type="button" class="quick-item" onclick="bukaLayananLangsung('perawatan.html?jenis=Perbaikan')">
+          <div class="quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+          <span>Perbaikan</span>
+        </button>
+        <button type="button" class="quick-item" onclick="bukaLayananLangsung('perawatan.html?jenis=Finishing')">
+          <div class="quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/></svg></div>
+          <span>Cat & Finishing</span>
+        </button>
+        <button type="button" class="quick-item" onclick="bukaCari()">
+          <div class="quick-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+          <span>Cari Cepat</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="stats-strip">
+      <div class="stats-inner">
+        <div class="stat-item">
+          <strong id="stat-pengrajin">3</strong>
+          <span>Pengrajin Terverifikasi</span>
+        </div>
+        <div class="stat-item">
+          <strong id="stat-proyek">97+</strong>
+          <span>Proyek Furniture Selesai</span>
+        </div>
+        <div class="stat-item">
+          <strong>2 Arah</strong>
+          <span>Negosiasi Harga Transparan</span>
+        </div>
+        <div class="stat-item">
+          <strong>100%</strong>
+          <span>Pembayaran Escrow Aman</span>
+        </div>
+      </div>
+    </div>
+
+    <section class="section" id="layanan">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Layanan</span>
+          <h2>Layanan KanuKai</h2>
+          <p>Pilih layanan, isi spesifikasi singkat, lalu langsung bandingkan penawaran pengrajin</p>
+        </div>
+      </div>
+
+      <div class="cards">
+        <a href="pembuatan.html" class="card" onclick="mintaLayanan(event, 'pembuatan.html')">
+          <div class="img">
+            <img src="images/pembuatan.jpg" alt="Layanan pembuatan furniture" loading="lazy">
+            <span class="card-tag">Custom Ukuran & Kayu</span>
+            <span class="card-price-pill">Mulai Rp750rb</span>
+          </div>
+          <div class="card-body">
+            <h3>Pembuatan Furniture</h3>
+            <p>Buat meja, rak, lemari, kursi, atau dipan sesuai ukuran ruangan, pilihan kayu solid, dan warna finishing favoritmu.</p>
+            <div class="card-cta-row">
+              <span>Estimasi 7–35 hari</span>
+              <span>Isi Kebutuhan →</span>
+            </div>
+          </div>
+        </a>
+
+        <a href="perawatan.html" class="card" onclick="mintaLayanan(event, 'perawatan.html')">
+          <div class="img">
+            <img src="images/perawatan.jpg" alt="Layanan perawatan furniture" loading="lazy">
+            <span class="card-tag">Perbaikan & Finishing</span>
+            <span class="card-price-pill">Mulai Rp180rb</span>
+          </div>
+          <div class="card-body">
+            <h3>Perawatan Furniture</h3>
+            <p>Perbaiki bagian patah atau goyang, cat ulang permukaan kusam, dan rawat furniture kesayangan agar kembali awet.</p>
+            <div class="card-cta-row">
+              <span>Estimasi 1–6 hari</span>
+              <span>Isi Kebutuhan →</span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- diisi dari js/index.js -->
+    <section class="section" id="pengrajin">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Mitra Kami</span>
+          <h2>Pengrajin Terverifikasi</h2>
+          <p>Identitas & keahlian sudah dicek Admin KanuKai. Klik kartu untuk melihat profil lengkap.</p>
+        </div>
+        <div class="filter-bar" id="filter-kota"></div>
+      </div>
+
+      <div class="craft-grid" id="grid-pengrajin"></div>
+    </section>
+
+    <section class="section" id="cara-kerja">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Mudah & Aman</span>
+          <h2>Cara Kerja KanuKai</h2>
+          <p>Empat langkah praktis dari spesifikasi hingga furniture selesai</p>
+        </div>
+      </div>
+
+      <div class="steps">
+        <div class="step-card">
+          <span class="step-num">1</span>
+          <h3>Isi Kebutuhan & Foto</h3>
+          <p>Pilih pembuatan atau perawatan, tentukan ukuran, kayu, dan unggah foto referensi atau kondisi furniture.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">2</span>
+          <h3>Terima Banyak Penawaran</h3>
+          <p>Pengrajin terverifikasi mengambil pesananmu dan mengirimkan penawaran harga serta estimasi waktu.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">3</span>
+          <h3>Negosiasi Harga</h3>
+          <p>Pilih <strong>Terima</strong>, <strong>Tolak</strong>, atau <strong>Nego Harga</strong> langsung di menu negosiasi sampai sepakat.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">4</span>
+          <h3>Bayar Aman & Pantau</h3>
+          <p>Lakukan pembayaran lewat Escrow KanuKai, pantau progres pengerjaan hingga selesai, lalu beri ulasan.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- popup profil pengrajin -->
+  <div class="modal" id="modal-profil" onclick="if(event.target.id==='modal-profil') tutupProfilPengrajin()">
+    <div class="modal-box lebar">
+      <button type="button" class="modal-x" onclick="tutupProfilPengrajin()" title="Tutup">✕</button>
+      <div id="isi-profil-pengrajin"></div>
+    </div>
+  </div>
+
+  <!-- footer -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <h3>KanuKai</h3>
+        <p>Platform penghubung customer dengan pengrajin furniture terverifikasi untuk pembuatan custom dan perawatan kayu secara aman.</p>
+        <div class="footer-dev">
+          <span class="footer-dev-title">Develop By:</span>
+          <span class="footer-dev-name">Anggara Pancar Buana Habandi</span>
+          <span class="footer-dev-name">Afdy Peribawa Ganya</span>
+          <span class="footer-dev-name">Wikky Fawwaz Al Maki</span>
+        </div>
+      </div>
+      <div>
+        <h3>Navigasi</h3>
+        <a href="index.html">Beranda</a>
+        <a href="pembuatan.html" onclick="mintaLayanan(event, 'pembuatan.html')">Pembuatan Furniture</a>
+        <a href="perawatan.html" onclick="mintaLayanan(event, 'perawatan.html')">Perawatan Furniture</a>
+        <a href="#pengrajin">Daftar Pengrajin</a>
+      </div>
+      <div>
+        <h3>Akses Cepat Demo</h3>
+        <a href="#" onclick="bukaModal('login'); return false;">Masuk / Daftar Akun</a>
+        <a href="#" onclick="bukaCari(); return false;">Pencarian Cepat (🔍)</a>
+        <a href="#" onclick="if(confirm('Reset semua data simulasi ke awal?')) resetDataDemo(); return false;">Reset Data Simulasi</a>
+      </div>
+    </div>
+    <div class="footer-bottom">© 2026 KanuKai — Jasa Pembuatan & Perawatan Furniture Terpercaya.</div>
+  </footer>
+
+  <script src="js/index.js"></script>
+</body>
+</html>
