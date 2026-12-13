@@ -1,12 +1,16 @@
-// inti aplikasi: login, pesanan, negosiasi, notifikasi, pencarian
-
-var KUNCI_USER = "kanukai_users_v3";
 var KUNCI_SESI = "kanukai_sesi_v3";
-var KUNCI_PESANAN = "kanukai_pesanan_v3";
+var KUNCI_PENDING_PESANAN = "kanukai_pending_pesanan";
+var KUNCI_PENDING_NOTIF = "kanukai_pending_notif";
+
+var _cacheUsers = [];
+var _cachePesanan = [];
+var _cacheNotif = [];
+var _dataSiap = false;
+var _swReg = null;
+var _channelRealtime = null;
 
 var tujuanSetelahLogin = "";
 
-// tahap pengerjaan setelah dibayar
 var TAHAP_PROGRES = [
   "Persiapan Bahan",
   "Perakitan",
@@ -15,8 +19,6 @@ var TAHAP_PROGRES = [
   "Selesai"
 ];
 
-// tiap pihak cuma boleh nego 3x per penawaran,
-// setelah itu tinggal terima atau tolak
 var MAKS_NEGO = 3;
 
 function formatRupiah(angka) {
@@ -64,7 +66,218 @@ function tampilToast(teks, tipe) {
   }, 3200);
 }
 
-// foto dikompres supaya muat di localStorage
+// web push notification & service worker
+
+function daftarkanServiceWorker() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").then(function (reg) {
+      _swReg = reg;
+    }).catch(function (err) {
+      console.error("Gagal daftar Service Worker:", err);
+    });
+  }
+}
+
+function mintaIzinNotifBrowser() {
+  if (!("Notification" in window)) return;
+  if (Notification.permission === "default") {
+    Notification.requestPermission();
+  }
+}
+
+function kirimPushNotifSistem(judul, pesan, tautan) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+  var opsi = {
+    body: pesan,
+    icon: "images/logo.png",
+    badge: "images/logo.png",
+    tag: "kanukai-" + Date.now(),
+    data: { url: tautan || "index.html" }
+  };
+
+  if (_swReg && _swReg.showNotification) {
+    _swReg.showNotification(judul, opsi);
+  } else {
+    var n = new Notification(judul, opsi);
+    n.onclick = function () {
+      window.focus();
+      if (tautan) location.href = tautan;
+      n.close();
+    };
+  }
+}
+
+// konversi snake_case <-> camelCase
+
+function userToJs(r) {
+  return {
+    nama: r.nama,
+    role: r.role,
+    email: r.email,
+    password: r.password,
+    verified: !!r.verified,
+    kota: r.kota || "",
+    keahlian: r.keahlian || "",
+    pengalaman: r.pengalaman || "",
+    deskripsi: r.deskripsi || "",
+    rating: Number(r.rating || 0),
+    jumlahUlasan: Number(r.jumlah_ulasan || 0),
+    proyekSelesai: Number(r.proyek_selesai || 0)
+  };
+}
+
+function userToDb(u) {
+  return {
+    email: u.email,
+    nama: u.nama,
+    role: u.role,
+    password: u.password,
+    verified: !!u.verified,
+    kota: u.kota || "",
+    keahlian: u.keahlian || "",
+    pengalaman: u.pengalaman || "",
+    deskripsi: u.deskripsi || "",
+    rating: Number(u.rating || 0),
+    jumlah_ulasan: Number(u.jumlahUlasan || 0),
+    proyek_selesai: Number(u.proyekSelesai || 0)
+  };
+}
+
+function pesananToJs(r) {
+  return {
+    id: Number(r.id),
+    kode: r.kode,
+    layanan: r.layanan,
+    judul: r.judul,
+    detail: r.detail || [],
+    foto: r.foto || [],
+    customerNama: r.customer_nama,
+    customerEmail: r.customer_email,
+    tanggal: r.tanggal,
+    status: r.status,
+    penawaran: r.penawaran || [],
+    pemenang: r.pemenang || null,
+    pembayaran: r.pembayaran || null,
+    progres: Number(r.progres || 0),
+    ulasan: r.ulasan || null
+  };
+}
+
+function pesananToDb(p) {
+  return {
+    id: Number(p.id),
+    kode: p.kode,
+    layanan: p.layanan,
+    judul: p.judul,
+    detail: p.detail || [],
+    foto: p.foto || [],
+    customer_nama: p.customerNama,
+    customer_email: p.customerEmail,
+    tanggal: p.tanggal,
+    status: p.status,
+    penawaran: p.penawaran || [],
+    pemenang: p.pemenang || null,
+    pembayaran: p.pembayaran || null,
+    progres: Number(p.progres || 0),
+    ulasan: p.ulasan || null
+  };
+}
+
+function renderUlangHalamanAktif() {
+  if (typeof tampilAdmin === "function") tampilAdmin();
+  if (typeof tampilPesananCustomer === "function") tampilPesananCustomer();
+  if (typeof tampilDashboardPengrajin === "function") tampilDashboardPengrajin();
+  if (typeof tampilDaftarPengrajin === "function") {
+    tampilStatistikBeranda();
+    tampilFilterKota();
+    tampilDaftarPengrajin();
+  }
+}
+
+async function muatUlangSemuaDariSupabase() {
+  var resUsers = await sb.from("users").select("*");
+  if (resUsers.data) _cacheUsers = resUsers.data.map(userToJs);
+
+  var resPesanan = await sb.from("pesanan").select("*").order("id", { ascending: true });
+  if (resPesanan.data) _cachePesanan = resPesanan.data.map(pesananToJs);
+
+  var resNotif = await sb.from("notifikasi").select("*");
+  if (resNotif.data) _cacheNotif = resNotif.data;
+}
+
+// langganan Supabase Realtime
+
+function mulaiRealtimeSupabase() {
+  if (_channelRealtime || typeof sb === "undefined") return;
+
+  _channelRealtime = sb.channel("kanukai-realtime-sync")
+    .on("postgres_changes", { event: "*", schema: "public", table: "pesanan" }, async function () {
+      var resPesanan = await sb.from("pesanan").select("*").order("id", { ascending: true });
+      if (resPesanan.data) {
+        _cachePesanan = resPesanan.data.map(pesananToJs);
+      }
+      var resUsers = await sb.from("users").select("*");
+      if (resUsers.data) {
+        _cacheUsers = resUsers.data.map(userToJs);
+      }
+      renderUlangHalamanAktif();
+    })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifikasi" }, function (payload) {
+      var n = payload.new;
+      if (!n) return;
+
+      var sudahAda = _cacheNotif.some(function (x) { return x.id === n.id; });
+      if (!sudahAda) {
+        _cacheNotif.push(n);
+      }
+      perbaruiLonceng();
+
+      var sesi = ambilSesi();
+      if (!sesi) return;
+      var milikku = (n.untuk === sesi.email) || (sesi.role === "admin" && n.untuk === "role:admin");
+      if (milikku) {
+        tampilToast(n.ikon + " " + n.teks, "sukses");
+        kirimPushNotifSistem("KanuKai — Pembaruan Pesanan", n.teks, n.tautan);
+      }
+    })
+    .subscribe();
+}
+
+var siapSupabase = (async function () {
+  try {
+    localStorage.removeItem("kanukai_users_v3");
+    localStorage.removeItem("kanukai_pesanan_v3");
+    localStorage.removeItem("kanukai_notif_v3");
+
+    if (typeof sb === "undefined") {
+      console.error("Supabase client (sb) belum dimuat.");
+      return;
+    }
+
+    var pendingRaw = localStorage.getItem(KUNCI_PENDING_PESANAN);
+    if (pendingRaw) {
+      var pendingObj = JSON.parse(pendingRaw);
+      await sb.from("pesanan").upsert(pesananToDb(pendingObj));
+      localStorage.removeItem(KUNCI_PENDING_PESANAN);
+    }
+
+    var pendingNotifRaw = localStorage.getItem(KUNCI_PENDING_NOTIF);
+    if (pendingNotifRaw) {
+      var pendingNotifList = JSON.parse(pendingNotifRaw);
+      if (pendingNotifList.length > 0) {
+        await sb.from("notifikasi").upsert(pendingNotifList);
+      }
+      localStorage.removeItem(KUNCI_PENDING_NOTIF);
+    }
+
+    await muatUlangSemuaDariSupabase();
+    mulaiRealtimeSupabase();
+  } catch (err) {
+    console.error("Gagal memuat data dari Supabase:", err);
+  }
+  _dataSiap = true;
+})();
 
 function bacaFileGambar(fileList, callback) {
   var files = Array.prototype.slice.call(fileList || []).slice(0, 3);
@@ -75,7 +288,9 @@ function bacaFileGambar(fileList, callback) {
   var hasil = [];
   var selesai = 0;
 
-  files.forEach(function (file) {
+  tampilToast("Mengunggah foto ke Supabase Storage...", "");
+
+  files.forEach(function (file, idx) {
     if (!file.type.startsWith("image/")) {
       selesai++;
       if (selesai === files.length) callback(hasil);
@@ -85,16 +300,37 @@ function bacaFileGambar(fileList, callback) {
     reader.onload = function (e) {
       var img = new Image();
       img.onload = function () {
-        var maxLebar = 520;
+        var maxLebar = 720;
         var skala = img.width > maxLebar ? maxLebar / img.width : 1;
         var canvas = document.createElement("canvas");
         canvas.width = Math.round(img.width * skala);
         canvas.height = Math.round(img.height * skala);
         var ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        hasil.push(canvas.toDataURL("image/jpeg", 0.72));
-        selesai++;
-        if (selesai === files.length) callback(hasil);
+
+        canvas.toBlob(async function (blob) {
+          try {
+            if (!blob) throw new Error("Gagal memproses gambar.");
+            var namaFile = "pesanan-" + Date.now() + "-" + idx + "-" + Math.floor(Math.random() * 1000) + ".jpg";
+            var up = await sb.storage.from("kanukai-media").upload(namaFile, blob, {
+              contentType: "image/jpeg",
+              upsert: true
+            });
+            if (!up.error) {
+              var pub = sb.storage.from("kanukai-media").getPublicUrl(namaFile);
+              hasil.push(pub.data.publicUrl);
+              tampilToast("Foto berhasil diunggah ke cloud!", "sukses");
+            } else {
+              console.error("Upload gagal:", up.error);
+              tampilToast("Gagal upload foto: " + up.error.message, "error");
+            }
+          } catch (err) {
+            console.error("Error upload storage:", err);
+            tampilToast("Gagal upload ke Supabase Storage.", "error");
+          }
+          selesai++;
+          if (selesai === files.length) callback(hasil);
+        }, "image/jpeg", 0.78);
       };
       img.src = e.target.result;
     };
@@ -102,97 +338,16 @@ function bacaFileGambar(fileList, callback) {
   });
 }
 
-// akun demo
-
-function buatDataUserAwal() {
-  return [
-    {
-      nama: "Admin KanuKai",
-      role: "admin",
-      email: "admin@kanukai.com",
-      password: "admin123",
-      verified: true,
-      kota: "Bandung"
-    },
-    {
-      nama: "Fakhri",
-      role: "customer",
-      email: "fakhri@kanukai.com",
-      password: "customer123",
-      verified: true,
-      kota: "Bandung"
-    },
-    {
-      nama: "Afdy",
-      role: "pengrajin",
-      email: "afdy@kanukai.com",
-      password: "pengrajin123",
-      verified: true,
-      kota: "Jepara",
-      keahlian: "Meja & Lemari Kayu Jati",
-      pengalaman: "9 tahun",
-      deskripsi: "Spesialis furniture custom kayu jati solid dan mahoni dengan sambungan kuat dan finishing natural.",
-      rating: 4.9,
-      jumlahUlasan: 16,
-      proyekSelesai: 32
-    },
-    {
-      nama: "Gara",
-      role: "pengrajin",
-      email: "gara@kanukai.com",
-      password: "pengrajin123",
-      verified: true,
-      kota: "Bandung",
-      keahlian: "Rak Minimalis & Finishing",
-      pengalaman: "6 tahun",
-      deskripsi: "Ahli desain rak estetik, meja kerja modern, serta cat ulang finishing matte dan duco.",
-      rating: 4.8,
-      jumlahUlasan: 12,
-      proyekSelesai: 24
-    },
-    {
-      nama: "Naufal",
-      role: "pengrajin",
-      email: "naufal@kanukai.com",
-      password: "pengrajin123",
-      verified: true,
-      kota: "Yogyakarta",
-      keahlian: "Perbaikan & Restorasi Kayu",
-      pengalaman: "10 tahun",
-      deskripsi: "Berpengalaman memperbaiki struktur kayu patah, engsel lemari, hingga restorasi furniture antik.",
-      rating: 4.8,
-      jumlahUlasan: 19,
-      proyekSelesai: 41
-    },
-    {
-      nama: "Dimas",
-      role: "pengrajin",
-      email: "dimas@kanukai.com",
-      password: "pengrajin123",
-      verified: false,
-      kota: "Semarang",
-      keahlian: "Meja Kerja & Plywood",
-      pengalaman: "4 tahun",
-      deskripsi: "Mengerjakan furniture rumah tangga minimalis dengan material pinus dan plywood berkualitas.",
-      rating: 0,
-      jumlahUlasan: 0,
-      proyekSelesai: 0
-    }
-  ];
-}
-
 function ambilUsers() {
-  var data = localStorage.getItem(KUNCI_USER);
-  if (data == null) {
-    var awal = buatDataUserAwal();
-    localStorage.setItem(KUNCI_USER, JSON.stringify(awal));
-    return awal;
-  }
-  return JSON.parse(data);
+  return _cacheUsers;
 }
 
 function simpanUsers(users) {
-  localStorage.setItem(KUNCI_USER, JSON.stringify(users));
+  _cacheUsers = users;
+  var rows = users.map(userToDb);
+  sb.from("users").upsert(rows).then(function (res) {
+    if (res.error) console.error("Gagal simpan users:", res.error);
+  });
 }
 
 function cariUserByEmail(email) {
@@ -215,104 +370,16 @@ function halamanRole(role) {
   return "customer.html";
 }
 
-// pesanan awal
-
-function buatDataPesananAwal() {
-  return [
-    {
-      id: 1700001001,
-      kode: "KK-1001",
-      layanan: "Pembuatan",
-      judul: "Meja Kerja Minimalis",
-      detail: [
-        "Jenis: Meja",
-        "Ukuran: 140 x 70 x 75 cm",
-        "Jenis kayu: Jati",
-        "Warna: Natural Matte",
-        "Jumlah laci/rak: 2",
-        "Cara menerima: Pengrajin Mengantar",
-        "Deskripsi: Ada lubang kabel di kanan atas dan sudut agak membulat."
-      ],
-      foto: ["images/pembuatan.jpg"],
-      customerNama: "Fakhri",
-      customerEmail: "fakhri@kanukai.com",
-      tanggal: "25 Nov 2026",
-      status: "negosiasi",
-      penawaran: [
-        {
-          id: "twr-101",
-          pengrajinEmail: "afdy@kanukai.com",
-          pengrajinNama: "Afdy",
-          pengrajinKota: "Jepara",
-          pengrajinRating: 4.9,
-          harga: 2450000,
-          estimasi: "18 hari",
-          status: "aktif",
-          giliran: "customer",
-          riwayat: [
-            { oleh: "pengrajin", nama: "Afdy", harga: 2650000, aksi: "Mengajukan penawaran awal", waktu: "25 Nov 14:10" },
-            { oleh: "customer", nama: "Fakhri", harga: 2300000, aksi: "Mengajukan harga nego", waktu: "25 Nov 15:00" },
-            { oleh: "pengrajin", nama: "Afdy", harga: 2450000, aksi: "Mengajukan nego balik", waktu: "25 Nov 16:20" }
-          ]
-        },
-        {
-          id: "twr-102",
-          pengrajinEmail: "gara@kanukai.com",
-          pengrajinNama: "Gara",
-          pengrajinKota: "Bandung",
-          pengrajinRating: 4.8,
-          harga: 2350000,
-          estimasi: "16 hari",
-          status: "aktif",
-          giliran: "customer",
-          riwayat: [
-            { oleh: "pengrajin", nama: "Gara", harga: 2350000, aksi: "Mengajukan penawaran awal", waktu: "26 Nov 09:05" }
-          ]
-        }
-      ],
-      pemenang: null,
-      pembayaran: null,
-      progres: 0,
-      ulasan: null
-    },
-    {
-      id: 1700001002,
-      kode: "KK-1002",
-      layanan: "Perawatan",
-      judul: "Lemari - Finishing / Pengecatan",
-      detail: [
-        "Furniture: Lemari",
-        "Jenis perawatan: Finishing / Pengecatan",
-        "Jenis kayu: Mahoni",
-        "Lokasi layanan: Pengrajin datang ke rumah customer",
-        "Kondisi: Cat bagian pintu mulai pudar dan ada goresan halus di sisi kiri."
-      ],
-      foto: ["images/perawatan.jpg"],
-      customerNama: "Fakhri",
-      customerEmail: "fakhri@kanukai.com",
-      tanggal: "26 Nov 2026",
-      status: "menunggu",
-      penawaran: [],
-      pemenang: null,
-      pembayaran: null,
-      progres: 0,
-      ulasan: null
-    }
-  ];
-}
-
 function ambilPesanan() {
-  var data = localStorage.getItem(KUNCI_PESANAN);
-  if (data == null) {
-    var awal = buatDataPesananAwal();
-    localStorage.setItem(KUNCI_PESANAN, JSON.stringify(awal));
-    return awal;
-  }
-  return JSON.parse(data);
+  return _cachePesanan;
 }
 
 function simpanSemuaPesanan(daftar) {
-  localStorage.setItem(KUNCI_PESANAN, JSON.stringify(daftar));
+  _cachePesanan = daftar;
+  var rows = daftar.map(pesananToDb);
+  sb.from("pesanan").upsert(rows).then(function (res) {
+    if (res.error) console.error("Gagal simpan pesanan:", res.error);
+  });
 }
 
 function simpanPesanan(layanan, judul, detail, foto) {
@@ -337,18 +404,14 @@ function simpanPesanan(layanan, judul, detail, foto) {
     ulasan: null
   };
   daftar.push(baru);
+  localStorage.setItem(KUNCI_PENDING_PESANAN, JSON.stringify(baru));
   simpanSemuaPesanan(daftar);
 
-  // kabari pengrajin & admin
   buatNotifKePengrajin("📦", "Pesanan baru: " + baru.judul + " (" + baru.kode + ") menunggu penawaranmu.", "pengrajin.html");
   buatNotif("role:admin", "📦", "Pesanan baru " + baru.kode + " dari " + baru.customerNama + ": " + baru.judul, "admin.html");
   return baru;
 }
 
-// negosiasi
-
-// hitung nego yang sudah dipakai satu pihak
-// (tawaran pertama pengrajin tidak dihitung)
 function hitungNego(tawaran, oleh) {
   var jumlah = 0;
   tawaran.riwayat.forEach(function (r) {
@@ -428,7 +491,7 @@ function responNegosiasi(pesananId, tawaranId, aksi, hargaBaru) {
           if (aksi === "nego") {
             var nominal = Number(hargaBaru);
             if (!nominal || nominal < 10000) return false;
-            if (hitungNego(t, sesi.role) >= MAKS_NEGO) return false;   // jatah habis
+            if (hitungNego(t, sesi.role) >= MAKS_NEGO) return false;
             t.harga = nominal;
             t.giliran = (sesi.role === "customer") ? "pengrajin" : "customer";
             t.riwayat.push({
@@ -571,16 +634,9 @@ function kirimUlasanPesanan(pesananId, rating, komentar) {
 }
 
 function resetDataDemo() {
-  localStorage.removeItem(KUNCI_USER);
-  localStorage.removeItem(KUNCI_PESANAN);
   localStorage.removeItem(KUNCI_SESI);
-  localStorage.removeItem(KUNCI_NOTIF);
-  ambilUsers();
-  ambilPesanan();
   location.href = "index.html";
 }
-
-// modal login/daftar, pencarian, nav bawah
 
 function pastikanModalGlobal() {
   if (!document.getElementById("modal")) {
@@ -860,25 +916,24 @@ function mintaLayanan(event, tujuan) {
   bukaLayananLangsung(tujuan);
 }
 
-// login & daftar
-
-function prosesLogin(event) {
+async function prosesLogin(event) {
   event.preventDefault();
   var role = document.getElementById("login-role").value;
   var email = document.getElementById("login-email").value.trim().toLowerCase();
   var password = document.getElementById("login-password").value;
 
-  var users = ambilUsers();
-  for (var i = 0; i < users.length; i++) {
-    if (users[i].email === email && users[i].password === password && users[i].role === role) {
-      selesaiMasuk(users[i]);
-      return;
-    }
+  mintaIzinNotifBrowser();
+  await siapSupabase;
+
+  var res = await sb.from("users").select("*").eq("email", email).eq("role", role).maybeSingle();
+  if (res.data && res.data.password === password) {
+    selesaiMasuk(userToJs(res.data));
+    return;
   }
   tampilPesan("Email, password, atau peran tidak cocok.");
 }
 
-function prosesDaftar(event) {
+async function prosesDaftar(event) {
   event.preventDefault();
   var nama = document.getElementById("daftar-nama").value.trim();
   var role = document.getElementById("daftar-role").value;
@@ -891,12 +946,13 @@ function prosesDaftar(event) {
     return;
   }
 
-  var users = ambilUsers();
-  for (var i = 0; i < users.length; i++) {
-    if (users[i].email === email) {
-      tampilPesan("Email sudah terdaftar. Silakan masuk.");
-      return;
-    }
+  mintaIzinNotifBrowser();
+  await siapSupabase;
+
+  var cek = await sb.from("users").select("email").eq("email", email).maybeSingle();
+  if (cek.data) {
+    tampilPesan("Email sudah terdaftar. Silakan masuk.");
+    return;
   }
 
   var userBaru = {
@@ -914,8 +970,13 @@ function prosesDaftar(event) {
     proyekSelesai: 0
   };
 
-  users.push(userBaru);
-  simpanUsers(users);
+  var ins = await sb.from("users").insert(userToDb(userBaru));
+  if (ins.error) {
+    tampilPesan("Gagal mendaftar: " + ins.error.message);
+    return;
+  }
+
+  _cacheUsers.push(userBaru);
   if (role === "pengrajin") {
     buatNotif("role:admin", "🛠️", "Pengrajin baru mendaftar: " + userBaru.nama + " (" + userBaru.kota + "). Menunggu verifikasi.", "admin.html");
   }
@@ -946,8 +1007,6 @@ function keluar() {
   location.href = "index.html";
 }
 
-// navbar
-
 function updateNavbar() {
   var el = document.getElementById("nav-akun");
   if (!el) return;
@@ -966,7 +1025,6 @@ function updateNavbar() {
   }
 
   var wrap = buatEl("div", "", "nav-user-box");
-
   wrap.appendChild(buatLonceng());
 
   var labelRole = sesi.role.charAt(0).toUpperCase() + sesi.role.slice(1);
@@ -985,27 +1043,20 @@ function updateNavbar() {
   el.appendChild(wrap);
 }
 
-// notifikasi
-// penerima notif: email user, atau "role:admin" untuk semua admin
-
-var KUNCI_NOTIF = "kanukai_notif_v3";
-var jumlahNotifTerakhir = -1;
-
 function ambilNotif() {
-  var data = localStorage.getItem(KUNCI_NOTIF);
-  if (data == null) return [];
-  return JSON.parse(data);
+  return _cacheNotif;
 }
 
 function simpanNotif(daftar) {
-  localStorage.setItem(KUNCI_NOTIF, JSON.stringify(daftar));
+  _cacheNotif = daftar;
+  sb.from("notifikasi").upsert(daftar).then(function (res) {
+    if (res.error) console.error("Gagal simpan notifikasi:", res.error);
+  });
 }
 
-// buat notifikasi baru
 function buatNotif(untuk, ikon, teks, tautan) {
   if (!untuk) return;
-  var daftar = ambilNotif();
-  daftar.push({
+  var baru = {
     id: "ntf-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
     untuk: untuk,
     ikon: ikon,
@@ -1013,15 +1064,16 @@ function buatNotif(untuk, ikon, teks, tautan) {
     tautan: tautan,
     waktu: waktuSekarang(),
     dibaca: false
+  };
+  _cacheNotif.push(baru);
+  var pendingNotif = JSON.parse(localStorage.getItem(KUNCI_PENDING_NOTIF) || "[]");
+  pendingNotif.push(baru);
+  localStorage.setItem(KUNCI_PENDING_NOTIF, JSON.stringify(pendingNotif));
+  sb.from("notifikasi").insert(baru).then(function (res) {
+    if (res.error) console.error("Gagal insert notif:", res.error);
   });
-  // dibatasi 150 biar localStorage tidak penuh
-  if (daftar.length > 150) {
-    daftar = daftar.slice(daftar.length - 150);
-  }
-  simpanNotif(daftar);
 }
 
-// kirim ke semua pengrajin terverifikasi
 function buatNotifKePengrajin(ikon, teks, tautan) {
   var users = ambilUsers();
   for (var i = 0; i < users.length; i++) {
@@ -1039,7 +1091,6 @@ function notifSaya() {
     var milikku = (n.untuk === sesi.email) || (sesi.role === "admin" && n.untuk === "role:admin");
     if (milikku) hasil.push(n);
   });
-  hasil.reverse();
   return hasil;
 }
 
@@ -1052,22 +1103,26 @@ function hitungNotifBaru() {
 }
 
 function tandaiNotifDibaca(id) {
-  var daftar = ambilNotif();
-  daftar.forEach(function (n) {
+  _cacheNotif.forEach(function (n) {
     if (n.id === id) n.dibaca = true;
   });
-  simpanNotif(daftar);
+  sb.from("notifikasi").update({ dibaca: true }).eq("id", id);
 }
 
 function tandaiSemuaNotifDibaca() {
   var sesi = ambilSesi();
   if (!sesi) return;
-  var daftar = ambilNotif();
-  daftar.forEach(function (n) {
+  var ids = [];
+  _cacheNotif.forEach(function (n) {
     var milikku = (n.untuk === sesi.email) || (sesi.role === "admin" && n.untuk === "role:admin");
-    if (milikku) n.dibaca = true;
+    if (milikku && !n.dibaca) {
+      n.dibaca = true;
+      ids.push(n.id);
+    }
   });
-  simpanNotif(daftar);
+  if (ids.length > 0) {
+    sb.from("notifikasi").update({ dibaca: true }).in("id", ids);
+  }
   perbaruiLonceng();
 }
 
@@ -1081,6 +1136,7 @@ function buatLonceng() {
   tombol.title = "Notifikasi";
   tombol.onclick = function (e) {
     e.stopPropagation();
+    mintaIzinNotifBrowser();
     gantiPanelNotif();
   };
 
@@ -1118,7 +1174,6 @@ function perbaruiLonceng() {
   var badge = document.getElementById("lonceng-badge");
   if (!badge) return;
   var jumlah = hitungNotifBaru();
-  jumlahNotifTerakhir = jumlah;
   if (jumlah > 0) {
     badge.textContent = jumlah > 9 ? "9+" : String(jumlah);
     badge.style.display = "flex";
@@ -1136,6 +1191,21 @@ function isiPanelNotif() {
 
   var kepala = buatEl("div", "", "lonceng-kepala");
   kepala.appendChild(buatEl("strong", "Notifikasi"));
+
+  if ("Notification" in window && Notification.permission !== "granted") {
+    var tombolIzin = buatEl("button", "Aktifkan Push", "lonceng-semua");
+    tombolIzin.type = "button";
+    tombolIzin.onclick = function () {
+      Notification.requestPermission().then(function (status) {
+        if (status === "granted") {
+          tampilToast("Push Notification desktop/HP aktif!", "sukses");
+          isiPanelNotif();
+        }
+      });
+    };
+    kepala.appendChild(tombolIzin);
+  }
+
   var tombolSemua = buatEl("button", "Tandai semua dibaca", "lonceng-semua");
   tombolSemua.type = "button";
   tombolSemua.onclick = tandaiSemuaNotifDibaca;
@@ -1181,18 +1251,6 @@ document.addEventListener("click", function () {
   tutupPanelNotif();
 });
 
-// sinkron kalau tab lain mengubah notifikasi
-window.addEventListener("storage", function (e) {
-  if (e.key !== KUNCI_NOTIF) return;
-  var sebelum = jumlahNotifTerakhir;
-  var sekarang = hitungNotifBaru();
-  perbaruiLonceng();
-  if (sebelum !== -1 && sekarang > sebelum) {
-    var terbaru = notifSaya()[0];
-    if (terbaru) tampilToast("🔔 " + terbaru.teks, "sukses");
-  }
-});
-
 function teksSisaNego(tawaran, oleh) {
   var sisa = sisaNego(tawaran, oleh);
   if (sisa === 0) return "Batas nego habis, silakan Terima atau Tolak.";
@@ -1225,8 +1283,6 @@ function notifResponNegosiasi(p, t, aksi, sesi) {
   }
 }
 
-// penjaga halaman
-
 function jagaHalaman(roleBoleh, tujuan) {
   var sesi = ambilSesi();
   if (sesi == null) {
@@ -1256,10 +1312,13 @@ document.addEventListener("keydown", function (e) {
   }
 });
 
-document.addEventListener("DOMContentLoaded", function () {
-  ambilUsers();
-  ambilPesanan();
+document.addEventListener("DOMContentLoaded", async function () {
+  daftarkanServiceWorker();
   pastikanModalGlobal();
   updateNavbar();
   cekParameterUrl();
+
+  await siapSupabase;
+  perbaruiLonceng();
+  renderUlangHalamanAktif();
 });
