@@ -1136,8 +1136,12 @@ function buatLonceng() {
   tombol.title = "Notifikasi";
   tombol.onclick = function (e) {
     e.stopPropagation();
-    mintaIzinNotifBrowser();
     gantiPanelNotif();
+    try {
+      if (typeof mintaIzinNotifBrowser === "function") {
+        mintaIzinNotifBrowser();
+      }
+    } catch (err) {}
   };
 
   var badge = buatEl("span", "", "lonceng-badge");
