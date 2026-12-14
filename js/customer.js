@@ -4,6 +4,8 @@ jagaHalaman("customer", "customer.html");
 
 var tabCustomer = "semua";
 var ratingTerpilih = 5;
+var buktiBayarUrl = "";
+var buktiSengketaUrl = "";
 
 function gantiTabCustomer(tab) {
   tabCustomer = tab;
@@ -18,13 +20,17 @@ function labelStatusPesanan(status) {
   if (status === "menunggu") return { teks: "Menunggu Penawaran", kelas: "badge-tunggu" };
   if (status === "negosiasi") return { teks: "Sedang Negosiasi", kelas: "badge-nego" };
   if (status === "deal") return { teks: "Deal — Menunggu Bayar", kelas: "badge-ok" };
+  if (status === "menunggu_verifikasi") return { teks: "Menunggu Verifikasi Admin", kelas: "badge-nego" };
   if (status === "dikerjakan") return { teks: "Sedang Dikerjakan", kelas: "badge-ok" };
   if (status === "selesai") return { teks: "Selesai", kelas: "badge-ok" };
+  if (status === "dibatalkan") return { teks: "Dibatalkan", kelas: "badge-tolak" };
+  if (status === "sengketa") return { teks: "Dalam Sengketa / Mediasi", kelas: "badge-tolak" };
+  if (status === "refund") return { teks: "Dana Dikembalikan (Refund)", kelas: "badge-tolak" };
   return { teks: status, kelas: "badge-tunggu" };
 }
 
 function buatKartuPenawaranCustomer(p, t) {
-  var isGiliran = (t.status === "aktif" && t.giliran === "customer");
+  var isGiliran = (t.status === "aktif" && t.giliran === "customer" && p.status !== "dibatalkan");
   var kelas = "offer-card";
   if (t.status === "diterima") kelas += " diterima";
   else if (t.status === "ditolak") kelas += " ditolak";
@@ -102,7 +108,6 @@ function buatKartuPenawaranCustomer(p, t) {
       tampilPesananCustomer();
     };
 
-    // saran nego cepat
     var saranBox = buatEl("div", "", "nego-saran");
     saranBox.appendChild(buatEl("span", "Saran cepat:"));
     [5, 10, 15].forEach(function (persen) {
@@ -157,8 +162,21 @@ function buatBlokProgres(p) {
   judul.appendChild(buatEl("span", "Harga Final: " + formatRupiah(p.pemenang.hargaFinal) + " (" + p.pemenang.estimasi + ")", "meta"));
   wrap.appendChild(judul);
 
-  if (p.pembayaran) {
-    wrap.appendChild(buatEl("p", "Pembayaran: " + p.pembayaran.metode + " • " + p.pembayaran.status + " (" + p.pembayaran.tanggalBayar + ")", "hint"));
+  if (p.pembayaran && p.pembayaran.metode) {
+    var payInfo = buatEl("div", "", "hint");
+    payInfo.appendChild(document.createTextNode("Pembayaran: " + p.pembayaran.metode + " • " + p.pembayaran.status + " (" + p.pembayaran.tanggalBayar + ")"));
+    if (p.pembayaran.buktiUrl) {
+      var previewRow = buatEl("div", "", "preview-foto");
+      previewRow.style.marginTop = "8px";
+      var imgB = document.createElement("img");
+      imgB.src = p.pembayaran.buktiUrl;
+      imgB.alt = "Bukti pembayaran";
+      imgB.style.cursor = "pointer";
+      imgB.onclick = function () { bukaFotoLightbox(p.pembayaran.buktiUrl, "Bukti Pembayaran Escrow " + p.kode); };
+      previewRow.appendChild(imgB);
+      payInfo.appendChild(previewRow);
+    }
+    wrap.appendChild(payInfo);
   }
 
   var steps = buatEl("div", "", "progres-steps");
@@ -170,6 +188,60 @@ function buatBlokProgres(p) {
   });
   wrap.appendChild(steps);
 
+  if (p.pemenang && Array.isArray(p.pemenang.progresFoto) && p.pemenang.progresFoto.length > 0) {
+    var dokBox = buatEl("div", "", "progres-galeri");
+    dokBox.appendChild(buatEl("strong", "Dokumentasi Progres dari Pengrajin:"));
+    p.pemenang.progresFoto.forEach(function (entry) {
+      var cardEntry = buatEl("div", "", "progres-dok-item");
+      cardEntry.appendChild(buatEl("div", "Tahap " + (entry.tahapIndex + 1) + ": " + entry.tahapNama + " • " + entry.waktu, "meta"));
+      if (entry.catatan) {
+        cardEntry.appendChild(buatEl("p", entry.catatan));
+      }
+      if (Array.isArray(entry.foto) && entry.foto.length > 0) {
+        var gal = buatEl("div", "", "preview-foto");
+        entry.foto.forEach(function (src) {
+          var img = document.createElement("img");
+          img.src = src;
+          img.alt = "Foto progres " + entry.tahapNama;
+          img.style.cursor = "pointer";
+          img.onclick = function () { bukaFotoLightbox(src, p.kode + " — " + entry.tahapNama); };
+          gal.appendChild(img);
+        });
+        cardEntry.appendChild(gal);
+      }
+      dokBox.appendChild(cardEntry);
+    });
+    wrap.appendChild(dokBox);
+  }
+
+  if (p.pemenang && p.pemenang.sengketa) {
+    var sg = p.pemenang.sengketa;
+    var sgBox = buatEl("div", "", "peringatan");
+    sgBox.style.marginBottom = "0";
+    sgBox.appendChild(buatEl("strong", "⚖️ Status Sengketa: " + sg.jenis + " (" + sg.status.toUpperCase() + ")"));
+    sgBox.appendChild(buatEl("div", "Alasan: " + sg.alasan));
+    if (sg.tanggapanPengrajin) {
+      sgBox.appendChild(buatEl("div", "Tanggapan Pengrajin: " + sg.tanggapanPengrajin + " (" + sg.waktuTanggapan + ")"));
+    }
+    if (sg.keputusanAdmin) {
+      sgBox.appendChild(buatEl("div", "Keputusan Admin: " + sg.keputusanAdmin + (sg.catatanAdmin ? " — " + sg.catatanAdmin : "")));
+    }
+    if (sg.buktiUrl) {
+      var gSg = buatEl("div", "", "preview-foto");
+      gSg.style.marginTop = "8px";
+      var iSg = document.createElement("img");
+      iSg.src = sg.buktiUrl;
+      iSg.alt = "Bukti sengketa";
+      iSg.style.cursor = "pointer";
+      iSg.onclick = function () { bukaFotoLightbox(sg.buktiUrl, "Bukti Sengketa " + p.kode); };
+      gSg.appendChild(iSg);
+      sgBox.appendChild(gSg);
+    }
+    wrap.appendChild(sgBox);
+  }
+
+  var aksiRow = buatEl("div", "", "aksi-nego");
+
   if (p.status === "selesai") {
     if (p.ulasan) {
       var uBox = buatEl("div", "", "hint");
@@ -179,8 +251,19 @@ function buatBlokProgres(p) {
       var btnUlas = buatEl("button", "★ Beri Rating & Ulasan", "btn btn-kayu btn-kecil");
       btnUlas.type = "button";
       btnUlas.onclick = function () { bukaModalUlasan(p.id); };
-      wrap.appendChild(btnUlas);
+      aksiRow.appendChild(btnUlas);
     }
+  }
+
+  if (p.status === "dikerjakan" || (p.status === "selesai" && !(p.pemenang && p.pemenang.sengketa))) {
+    var btnSengketa = buatEl("button", "⚖️ Ajukan Komplain / Refund", "btn btn-bahaya btn-kecil");
+    btnSengketa.type = "button";
+    btnSengketa.onclick = function () { bukaModalSengketa(p); };
+    aksiRow.appendChild(btnSengketa);
+  }
+
+  if (aksiRow.children.length > 0) {
+    wrap.appendChild(aksiRow);
   }
 
   return wrap;
@@ -195,7 +278,7 @@ function tampilPesananCustomer() {
   var jNego = 0, jProses = 0, jSelesai = 0;
   semua.forEach(function (p) {
     if (p.status === "menunggu" || p.status === "negosiasi") jNego++;
-    else if (p.status === "deal" || p.status === "dikerjakan") jProses++;
+    else if (p.status === "deal" || p.status === "menunggu_verifikasi" || p.status === "dikerjakan") jProses++;
     else if (p.status === "selesai") jSelesai++;
   });
   document.getElementById("c-total").textContent = semua.length;
@@ -205,8 +288,9 @@ function tampilPesananCustomer() {
 
   var tampil = semua.filter(function (p) {
     if (tabCustomer === "nego") return p.status === "menunggu" || p.status === "negosiasi";
-    if (tabCustomer === "proses") return p.status === "deal" || p.status === "dikerjakan";
+    if (tabCustomer === "proses") return p.status === "deal" || p.status === "menunggu_verifikasi" || p.status === "dikerjakan";
     if (tabCustomer === "selesai") return p.status === "selesai";
+    if (tabCustomer === "batal") return p.status === "dibatalkan" || p.status === "sengketa" || p.status === "refund";
     return true;
   });
 
@@ -245,19 +329,29 @@ function tampilPesananCustomer() {
         var img = document.createElement("img");
         img.src = src;
         img.alt = "Foto pesanan";
+        img.style.cursor = "pointer";
+        img.onclick = (function (u) { return function () { bukaFotoLightbox(u, p.kode + " — Referensi"); }; })(src);
         fotoBox.appendChild(img);
       });
       kartu.appendChild(fotoBox);
     }
 
+    if (p.status === "dibatalkan" && p.pembayaran && p.pembayaran.pembatalan) {
+      var btl = p.pembayaran.pembatalan;
+      kartu.appendChild(buatEl("p", "🚫 Pesanan dibatalkan oleh " + btl.oleh + " pada " + btl.waktu + ". Alasan: " + btl.alasan, "peringatan"));
+    }
+
     if (p.status === "deal" && p.pemenang) {
+      if (p.pembayaran && p.pembayaran.statusVerifikasi === "ditolak") {
+        kartu.appendChild(buatEl("p", "⚠️ Bukti pembayaran sebelumnya ditolak Admin: " + (p.pembayaran.catatanAdmin || "Silakan unggah ulang bukti transfer yang jelas."), "peringatan"));
+      }
       var boxDeal = buatEl("div", "", "estimasi-box");
       var kiriDeal = buatEl("div");
       kiriDeal.appendChild(buatEl("small", "Kesepakatan Final dengan " + p.pemenang.pengrajinNama));
       kiriDeal.appendChild(buatEl("strong", formatRupiah(p.pemenang.hargaFinal) + " • Estimasi " + p.pemenang.estimasi));
       boxDeal.appendChild(kiriDeal);
 
-      var btnBayar = buatEl("button", "Bayar Aman (Escrow) →", "btn btn-hijau");
+      var btnBayar = buatEl("button", "Unggah Bukti & Bayar Escrow →", "btn btn-hijau");
       btnBayar.type = "button";
       btnBayar.onclick = (function (pes) {
         return function () { bukaModalBayar(pes); };
@@ -266,8 +360,39 @@ function tampilPesananCustomer() {
       kartu.appendChild(boxDeal);
     }
 
-    if ((p.status === "dikerjakan" || p.status === "selesai") && p.pemenang) {
+    if (p.status === "menunggu_verifikasi" && p.pemenang) {
+      var verifBox = buatEl("div", "", "progres-wrap");
+      verifBox.appendChild(buatEl("strong", "⏳ Menunggu Verifikasi Pembayaran Escrow oleh Admin"));
+      if (p.pembayaran) {
+        verifBox.appendChild(buatEl("p", "Metode: " + p.pembayaran.metode + " • Nominal: " + formatRupiah(p.pemenang.hargaFinal) + " • Diunggah: " + p.pembayaran.tanggalBayar, "hint"));
+        if (p.pembayaran.catatanTransfer) {
+          verifBox.appendChild(buatEl("div", "Catatan pengirim: " + p.pembayaran.catatanTransfer, "meta"));
+        }
+        if (p.pembayaran.buktiUrl) {
+          var pv = buatEl("div", "", "preview-foto");
+          var im = document.createElement("img");
+          im.src = p.pembayaran.buktiUrl;
+          im.alt = "Bukti transfer";
+          im.style.cursor = "pointer";
+          im.onclick = (function (u, kd) { return function () { bukaFotoLightbox(u, "Bukti Transfer " + kd); }; })(p.pembayaran.buktiUrl, p.kode);
+          pv.appendChild(im);
+          verifBox.appendChild(pv);
+        }
+      }
+      kartu.appendChild(verifBox);
+    }
+
+    if ((p.status === "dikerjakan" || p.status === "selesai" || p.status === "sengketa" || p.status === "refund") && p.pemenang) {
       kartu.appendChild(buatBlokProgres(p));
+    }
+
+    if (p.status === "menunggu" || p.status === "negosiasi" || p.status === "deal") {
+      var cancelBar = buatEl("div", "", "aksi-nego");
+      var btnBatal = buatEl("button", "✕ Batalkan Pesanan", "btn btn-bahaya btn-kecil");
+      btnBatal.type = "button";
+      btnBatal.onclick = (function (pes) { return function () { bukaModalBatal(pes); }; })(p);
+      cancelBar.appendChild(btnBatal);
+      kartu.appendChild(cancelBar);
     }
 
     var negoSec = buatEl("div", "", "nego-section");
@@ -289,10 +414,29 @@ function tampilPesananCustomer() {
   }
 }
 
+function perbaruiInfoRekening() {
+  var metode = document.getElementById("metode-bayar").value;
+  var box = document.getElementById("info-rekening-escrow");
+  if (!box) return;
+  if (metode.indexOf("Virtual Account") !== -1) {
+    box.textContent = "Rekening Escrow KanuKai — BCA VA: 8801-0812-3456-7890 • Mandiri VA: 8902-0812-3456-7890 a.n. PT KanuKai Escrow Indonesia.";
+  } else if (metode.indexOf("QRIS") !== -1) {
+    box.textContent = "Scan QRIS Resmi KanuKai Escrow (NMID: ID1026000012345) a.n. KanuKai Indonesia, lalu unggah screenshot bukti transaksi berhasil.";
+  } else {
+    box.textContent = "Kirim ke E-Wallet Resmi KanuKai Escrow (GoPay / OVO / DANA: 0812-0000-8899) a.n. KanuKai Escrow, lalu unggah screenshot bukti transfer.";
+  }
+}
+
 function bukaModalBayar(p) {
+  buktiBayarUrl = "";
   document.getElementById("bayar-pesanan-id").value = p.id;
+  document.getElementById("bayar-catatan").value = "";
+  document.getElementById("bayar-bukti").value = "";
+  document.getElementById("preview-bukti-bayar").innerHTML = "";
+  document.getElementById("info-bukti-bayar").textContent = "Wajib unggah bukti transfer agar Admin dapat memverifikasi";
   document.getElementById("info-bayar-ringkas").textContent =
     p.kode + " — " + p.judul + " • Pengrajin: " + p.pemenang.pengrajinNama + " • Total: " + formatRupiah(p.pemenang.hargaFinal);
+  perbaruiInfoRekening();
   document.getElementById("modal-bayar").classList.add("terbuka");
 }
 
@@ -300,13 +444,108 @@ function tutupModalBayar() {
   document.getElementById("modal-bayar").classList.remove("terbuka");
 }
 
+function terimaBuktiBayar(fileList) {
+  if (!fileList || fileList.length === 0) return;
+  unggahGambarStorage(fileList, "bukti-bayar", 1, function (hasil) {
+    if (hasil && hasil.length > 0) {
+      buktiBayarUrl = hasil[0];
+      var pv = document.getElementById("preview-bukti-bayar");
+      pv.innerHTML = "";
+      var img = document.createElement("img");
+      img.src = buktiBayarUrl;
+      img.alt = "Preview bukti bayar";
+      pv.appendChild(img);
+      document.getElementById("info-bukti-bayar").textContent = "✓ Bukti pembayaran siap dikirim";
+    }
+  });
+}
+
 function konfirmasiBayar(event) {
   event.preventDefault();
+  if (!buktiBayarUrl) {
+    tampilToast("Unggah foto bukti transfer terlebih dahulu.", "error");
+    return;
+  }
   var id = Number(document.getElementById("bayar-pesanan-id").value);
   var metode = document.getElementById("metode-bayar").value;
-  if (bayarPesananEscrow(id, metode)) {
+  var catatan = document.getElementById("bayar-catatan").value;
+  if (bayarPesananEscrow(id, metode, buktiBayarUrl, catatan)) {
     tutupModalBayar();
-    tampilToast("Pembayaran Escrow berhasil! Pengrajin mulai mengerjakan pesananmu.", "sukses");
+    tampilToast("Bukti pembayaran terkirim! Menunggu verifikasi Admin.", "sukses");
+    tampilPesananCustomer();
+  }
+}
+
+function bukaModalBatal(p) {
+  document.getElementById("batal-pesanan-id").value = p.id;
+  document.getElementById("batal-alasan").value = "";
+  document.getElementById("info-batal-ringkas").textContent = p.kode + " — " + p.layanan + ": " + p.judul;
+  document.getElementById("modal-batal").classList.add("terbuka");
+}
+
+function tutupModalBatal() {
+  document.getElementById("modal-batal").classList.remove("terbuka");
+}
+
+function konfirmasiBatalPesanan(event) {
+  event.preventDefault();
+  var id = Number(document.getElementById("batal-pesanan-id").value);
+  var alasan = document.getElementById("batal-alasan").value.trim();
+  if (!alasan) {
+    tampilToast("Tuliskan alasan pembatalan.", "error");
+    return;
+  }
+  if (batalkanPesanan(id, alasan)) {
+    tutupModalBatal();
+    tampilToast("Pesanan berhasil dibatalkan.", "");
+    tampilPesananCustomer();
+  }
+}
+
+function bukaModalSengketa(p) {
+  buktiSengketaUrl = "";
+  document.getElementById("sengketa-pesanan-id").value = p.id;
+  document.getElementById("sengketa-alasan").value = "";
+  document.getElementById("sengketa-bukti").value = "";
+  document.getElementById("preview-bukti-sengketa").innerHTML = "";
+  document.getElementById("info-bukti-sengketa").textContent = "Opsional, membantu Admin memproses lebih cepat";
+  document.getElementById("info-sengketa-ringkas").textContent =
+    p.kode + " — " + p.judul + " • Pengrajin: " + (p.pemenang ? p.pemenang.pengrajinNama : "-") + " • Escrow: " + formatRupiah(p.pemenang ? p.pemenang.hargaFinal : 0);
+  document.getElementById("modal-sengketa").classList.add("terbuka");
+}
+
+function tutupModalSengketa() {
+  document.getElementById("modal-sengketa").classList.remove("terbuka");
+}
+
+function terimaBuktiSengketa(fileList) {
+  if (!fileList || fileList.length === 0) return;
+  unggahGambarStorage(fileList, "sengketa", 1, function (hasil) {
+    if (hasil && hasil.length > 0) {
+      buktiSengketaUrl = hasil[0];
+      var pv = document.getElementById("preview-bukti-sengketa");
+      pv.innerHTML = "";
+      var img = document.createElement("img");
+      img.src = buktiSengketaUrl;
+      img.alt = "Bukti sengketa";
+      pv.appendChild(img);
+      document.getElementById("info-bukti-sengketa").textContent = "✓ Foto bukti terunggah";
+    }
+  });
+}
+
+function konfirmasiSengketa(event) {
+  event.preventDefault();
+  var id = Number(document.getElementById("sengketa-pesanan-id").value);
+  var jenis = document.getElementById("sengketa-jenis").value;
+  var alasan = document.getElementById("sengketa-alasan").value.trim();
+  if (!alasan) {
+    tampilToast("Jelaskan kronologi atau alasan komplain.", "error");
+    return;
+  }
+  if (ajukanSengketaPesanan(id, jenis, alasan, buktiSengketaUrl)) {
+    tutupModalSengketa();
+    tampilToast("Pengajuan sengketa dikirim ke Admin untuk mediasi.", "sukses");
     tampilPesananCustomer();
   }
 }

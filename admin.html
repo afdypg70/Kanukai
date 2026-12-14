@@ -36,28 +36,32 @@
       <header class="hero hero-compact">
         <div class="hero-card">
           <span class="hero-pill">✦ AREA ADMIN KANUKAI</span>
-          <h1>Kontrol & Verifikasi Platform</h1>
-          <p>Verifikasi pengrajin baru, pantau seluruh negosiasi dan transaksi Escrow, serta kelola daftar pengguna aktif.</p>
+          <h1>Kontrol, Escrow &amp; Verifikasi Platform</h1>
+          <p>Verifikasi pengrajin baru, konfirmasi bukti pembayaran Escrow, mediasi sengketa, dan pantau seluruh transaksi secara real-time.</p>
         </div>
       </header>
     </div>
 
     <section class="section">
       <div class="dash-header-bar">
-        <div class="meta">Panel Monitoring Real-Time (Simulasi Frontend)</div>
-        <button type="button" class="btn btn-garis btn-kecil" onclick="if(confirm('Reset semua data simulasi ke kondisi awal?')) resetDataDemo()">↻ Reset Data Demo</button>
+        <div class="meta">Panel Monitoring Real-Time KanuKai</div>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-garis btn-kecil" onclick="bukaPengaturanProfil('profil')">⚙ Pengaturan Akun</button>
+          <button type="button" class="btn btn-garis btn-kecil" onclick="if(confirm('Reset sesi lokal dan kembali ke beranda?')) resetDataDemo()">↻ Reset Sesi</button>
+        </div>
       </div>
 
       <div class="ringkasan">
         <div class="stat-card"><strong id="jml-customer">0</strong><span>Customer Terdaftar</span></div>
         <div class="stat-card"><strong id="jml-pengrajin">0</strong><span id="sub-pengrajin">Pengrajin</span></div>
         <div class="stat-card"><strong id="jml-pesanan">0</strong><span>Total Pesanan</span></div>
-        <div class="stat-card"><strong id="jml-escrow">Rp0</strong><span>Nilai Deal / Escrow</span></div>
+        <div class="stat-card"><strong id="jml-escrow">Rp0</strong><span id="sub-escrow">Nilai Deal / Escrow</span></div>
       </div>
 
       <div class="tabs" id="tabs-admin">
         <button type="button" class="tab-btn aktif" data-tab="verifikasi" onclick="gantiTabAdmin('verifikasi')">Verifikasi Pengrajin</button>
-        <button type="button" class="tab-btn" data-tab="pesanan" onclick="gantiTabAdmin('pesanan')">Pantau Pesanan & Negosiasi</button>
+        <button type="button" class="tab-btn" data-tab="escrow" onclick="gantiTabAdmin('escrow')">Escrow &amp; Sengketa <span class="tab-count" id="badge-escrow-count">0</span></button>
+        <button type="button" class="tab-btn" data-tab="pesanan" onclick="gantiTabAdmin('pesanan')">Pantau Pesanan &amp; Negosiasi</button>
         <button type="button" class="tab-btn" data-tab="pengguna" onclick="gantiTabAdmin('pengguna')">Daftar Semua Pengguna</button>
       </div>
 
@@ -66,7 +70,7 @@
   </main>
 
   <footer class="footer">
-    <div class="footer-bottom">© 2026 KanuKai — Panel Administrasi & Keamanan Transaksi.</div>
+    <div class="footer-bottom">© 2026 KanuKai — Panel Administrasi &amp; Keamanan Transaksi.</div>
   </footer>
 
   <script src="js/admin.js"></script>

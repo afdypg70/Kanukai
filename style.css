@@ -1573,3 +1573,230 @@ html, body {
     white-space: nowrap;
   }
 }
+
+/* =========================================================
+   Tambahan Fitur: Profil, Auth Reset, Filter, Progres & Portofolio
+   ========================================================= */
+
+.auth-links-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -6px;
+}
+.auth-links-row a {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--wood-dark);
+}
+.auth-links-row a:hover {
+  text-decoration: underline;
+}
+
+.nav-profil-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(241, 232, 218, 0.3);
+  color: var(--cream);
+  padding: 4px 11px 4px 5px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.nav-profil-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: var(--gold);
+}
+.nav-avatar-mini {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--brown-dark);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.nav-avatar-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.craft-avatar {
+  overflow: hidden;
+}
+.craft-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profil-foto-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+}
+.profil-avatar-besar {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--wood), var(--brown));
+  color: var(--white);
+  font-family: var(--font-judul);
+  font-size: 22px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 2px solid var(--white);
+  box-shadow: var(--shadow-sm);
+}
+.profil-avatar-besar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.lonceng-aksi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lonceng-semua:disabled {
+  opacity: 0.45;
+  cursor: default;
+  text-decoration: none;
+}
+
+.search-filters-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+}
+.search-filters-grid .field label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.search-filters-grid select,
+.search-filters-grid input {
+  padding: 8px 10px;
+  font-size: 12.5px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--white);
+}
+
+.home-filter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.home-filter-controls select {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--brown);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.progres-galeri {
+  display: grid;
+  gap: 10px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+}
+.progres-dok-item {
+  border-top: 1px dashed var(--border);
+  padding-top: 10px;
+  display: grid;
+  gap: 6px;
+}
+.progres-dok-item:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.porto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+.porto-card {
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.porto-thumb {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  display: block;
+}
+.porto-body {
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+}
+.porto-body h4 {
+  font-family: var(--font-judul);
+  font-size: 16px;
+  color: var(--brown);
+}
+.porto-harga {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--green);
+}
+
+@media (max-width: 720px) {
+  .search-filters-grid,
+  .row-3 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .nav-profil-teks {
+    display: none;
+  }
+  .nav-profil-btn {
+    padding: 4px;
+  }
+  .porto-grid {
+    grid-template-columns: 1fr;
+  }
+}

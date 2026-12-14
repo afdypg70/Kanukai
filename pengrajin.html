@@ -36,14 +36,19 @@
       <header class="hero hero-compact">
         <div class="hero-card">
           <span class="hero-pill">✦ AREA PENGRAJIN</span>
-          <h1>Orderan Masuk & Negosiasi</h1>
-          <p>Ambil orderan yang sesuai keahlianmu, ajukan penawaran harga & estimasi waktu, lalu kelola progres pengerjaan.</p>
+          <h1>Orderan Masuk &amp; Negosiasi</h1>
+          <p>Ambil orderan yang sesuai keahlianmu, ajukan penawaran harga &amp; estimasi waktu, lalu kelola progres pengerjaan beserta dokumentasi foto.</p>
         </div>
       </header>
     </div>
 
     <section class="section">
       <p class="peringatan" id="info-status" style="display: none;"></p>
+
+      <div class="dash-header-bar">
+        <div class="meta">Kelola penawaran, foto progres, serta katalog portofolio bengkelmu.</div>
+        <button type="button" class="btn btn-garis btn-kecil" onclick="bukaPengaturanProfil('profil')">⚙ Pengaturan Akun &amp; Sandi</button>
+      </div>
 
       <div class="ringkasan">
         <div class="stat-card"><strong id="p-tersedia">0</strong><span>Orderan Tersedia</span></div>
@@ -55,13 +60,107 @@
       <div class="tabs" id="tabs-pengrajin">
         <button type="button" class="tab-btn aktif" data-tab="masuk" onclick="gantiTabPengrajin('masuk')">Orderan Masuk</button>
         <button type="button" class="tab-btn" data-tab="nego" onclick="gantiTabPengrajin('nego')">Negosiasi Saya</button>
-        <button type="button" class="tab-btn" data-tab="proyek" onclick="gantiTabPengrajin('proyek')">Proyek & Progres</button>
-        <button type="button" class="tab-btn" data-tab="profil" onclick="gantiTabPengrajin('profil')">Profil & Keahlian</button>
+        <button type="button" class="tab-btn" data-tab="proyek" onclick="gantiTabPengrajin('proyek')">Proyek &amp; Progres</button>
+        <button type="button" class="tab-btn" data-tab="profil" onclick="gantiTabPengrajin('profil')">Profil &amp; Portofolio</button>
       </div>
 
       <div class="list" id="konten-pengrajin"></div>
     </section>
   </main>
+
+  <!-- modal update progres + foto dokumentasi -->
+  <div class="modal" id="modal-progres" onclick="if(event.target.id==='modal-progres') tutupModalProgres()">
+    <div class="modal-box lebar">
+      <button type="button" class="modal-x" onclick="tutupModalProgres()">✕</button>
+      <h2 id="progres-modal-judul">Update Progres Pengerjaan</h2>
+      <div class="hint" id="progres-modal-info" style="margin-bottom:14px;"></div>
+      <form class="form-modal" onsubmit="simpanUpdateProgresForm(event)">
+        <input type="hidden" id="progres-pesanan-id">
+        <input type="hidden" id="progres-tahap-target">
+        <div class="field">
+          <label for="progres-catatan">Catatan Pengerjaan untuk Customer</label>
+          <textarea id="progres-catatan" rows="3" placeholder="Contoh: Rangka utama kayu jati sudah dirakit dan siap tahap amplas halus."></textarea>
+        </div>
+        <div class="field">
+          <label>Foto Dokumentasi Tahap Ini (maks. 3 foto)</label>
+          <label class="area-foto" for="progres-foto-input" style="padding:18px 14px;">
+            <span class="ikon-foto">📸</span>
+            <strong>Pilih foto progres pengerjaan</strong>
+            <small id="info-foto-progres">Customer akan melihat foto ini di halaman Progres Pesanan</small>
+          </label>
+          <input type="file" id="progres-foto-input" accept="image/*" multiple style="display:none;" onchange="terimaFotoProgres(this.files)">
+          <div class="preview-foto" id="preview-foto-progres"></div>
+        </div>
+        <button type="submit" class="btn btn-hijau" id="btn-simpan-progres">Simpan &amp; Perbarui Progres</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- modal tambah / edit portofolio layanan -->
+  <div class="modal" id="modal-portofolio" onclick="if(event.target.id==='modal-portofolio') tutupModalPortofolio()">
+    <div class="modal-box lebar">
+      <button type="button" class="modal-x" onclick="tutupModalPortofolio()">✕</button>
+      <h2 id="porto-modal-judul">Tambah Karya / Layanan Portofolio</h2>
+      <form class="form-modal" onsubmit="simpanPortofolioForm(event)">
+        <input type="hidden" id="porto-id">
+        <div class="field">
+          <label for="porto-judul">Nama Karya / Layanan</label>
+          <input type="text" id="porto-judul" placeholder="Contoh: Meja Makan Kayu Jati 6 Kursi" required>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="porto-kategori">Kategori Layanan</label>
+            <select id="porto-kategori">
+              <option value="Pembuatan">Pembuatan Custom</option>
+              <option value="Perawatan">Perawatan &amp; Restorasi</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="porto-kayu">Jenis Kayu Utama</label>
+            <select id="porto-kayu">
+              <option value="Jati">Jati</option>
+              <option value="Mahoni">Mahoni</option>
+              <option value="Pinus">Pinus</option>
+              <option value="Plywood">Plywood</option>
+              <option value="Blockboard">Blockboard</option>
+              <option value="Sungkai">Sungkai</option>
+              <option value="Trembesi">Trembesi</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-3">
+          <div class="field">
+            <label for="porto-harga-min">Harga Mulai (Rp)</label>
+            <input type="number" id="porto-harga-min" min="50000" step="50000" placeholder="1500000" required>
+          </div>
+          <div class="field">
+            <label for="porto-harga-max">Harga Maksimal (Rp)</label>
+            <input type="number" id="porto-harga-max" min="50000" step="50000" placeholder="3000000">
+          </div>
+          <div class="field">
+            <label for="porto-estimasi">Estimasi Waktu</label>
+            <input type="text" id="porto-estimasi" placeholder="14–21 hari" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="porto-deskripsi">Deskripsi Karya &amp; Spesifikasi</label>
+          <textarea id="porto-deskripsi" rows="3" placeholder="Ukuran standar, jenis finishing, atau keunggulan pengerjaan..."></textarea>
+        </div>
+        <div class="field">
+          <label>Foto Karya (maks. 3 foto)</label>
+          <label class="area-foto" for="porto-foto-input" style="padding:16px 12px;">
+            <span class="ikon-foto">🖼️</span>
+            <strong>Unggah foto hasil karya</strong>
+            <small id="info-foto-porto">Ditampilkan di profil publik pengrajin</small>
+          </label>
+          <input type="file" id="porto-foto-input" accept="image/*" multiple style="display:none;" onchange="terimaFotoPorto(this.files)">
+          <div class="preview-foto" id="preview-foto-porto"></div>
+        </div>
+        <button type="submit" class="btn">Simpan ke Portofolio</button>
+      </form>
+    </div>
+  </div>
 
   <footer class="footer">
     <div class="footer-bottom">© 2026 KanuKai — Dashboard Pengrajin Terverifikasi.</div>

@@ -159,6 +159,25 @@
         <div class="filter-bar" id="filter-kota"></div>
       </div>
 
+      <div class="home-filter-controls">
+        <select id="home-filter-kayu" onchange="tampilDaftarPengrajin()" aria-label="Filter jenis kayu">
+          <option value="">Semua Jenis Kayu</option>
+          <option value="Jati">Kayu Jati</option>
+          <option value="Mahoni">Kayu Mahoni</option>
+          <option value="Pinus">Kayu Pinus</option>
+          <option value="Plywood">Plywood</option>
+          <option value="Blockboard">Blockboard</option>
+          <option value="Sungkai">Kayu Sungkai</option>
+          <option value="Trembesi">Kayu Trembesi</option>
+        </select>
+        <select id="home-sort" onchange="tampilDaftarPengrajin()" aria-label="Urutkan pengrajin">
+          <option value="rating_desc">Urutkan: Rating Tertinggi</option>
+          <option value="proyek_desc">Urutkan: Proyek Terbanyak</option>
+          <option value="harga_asc">Urutkan: Harga Mulai Terendah</option>
+        </select>
+        <button type="button" class="btn btn-garis btn-kecil" onclick="bukaCari()">🔍 Filter Lanjutan</button>
+      </div>
+
       <div class="craft-grid" id="grid-pengrajin"></div>
     </section>
 

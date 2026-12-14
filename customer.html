@@ -38,7 +38,7 @@
       <header class="hero hero-compact">
         <div class="hero-card">
           <span class="hero-pill">✦ AREA CUSTOMER</span>
-          <h1>Ruang Negosiasi & Pesanan Saya</h1>
+          <h1>Ruang Negosiasi &amp; Pesanan Saya</h1>
           <p>Bandingkan penawaran dari beberapa pengrajin, ajukan harga nego, lalu bayar aman melalui Escrow KanuKai.</p>
         </div>
       </header>
@@ -52,44 +52,114 @@
           <a href="pembuatan.html" class="btn">+ Pesan Pembuatan</a>
           <a href="perawatan.html" class="btn btn-garis">+ Pesan Perawatan</a>
         </div>
+        <button type="button" class="btn btn-garis btn-kecil" onclick="bukaPengaturanProfil('profil')">⚙ Pengaturan Profil</button>
       </div>
 
       <div class="ringkasan">
         <div class="stat-card"><strong id="c-total">0</strong><span>Total Pesanan</span></div>
         <div class="stat-card"><strong id="c-nego">0</strong><span>Menunggu / Negosiasi</span></div>
-        <div class="stat-card"><strong id="c-proses">0</strong><span>Deal & Dikerjakan</span></div>
+        <div class="stat-card"><strong id="c-proses">0</strong><span>Escrow &amp; Dikerjakan</span></div>
         <div class="stat-card"><strong id="c-selesai">0</strong><span>Pesanan Selesai</span></div>
       </div>
 
       <div class="tabs" id="tabs-customer">
         <button type="button" class="tab-btn aktif" data-tab="semua" onclick="gantiTabCustomer('semua')">Semua Pesanan</button>
-        <button type="button" class="tab-btn" data-tab="nego" onclick="gantiTabCustomer('nego')">Menunggu & Negosiasi</button>
-        <button type="button" class="tab-btn" data-tab="proses" onclick="gantiTabCustomer('proses')">Bayar & Dikerjakan</button>
+        <button type="button" class="tab-btn" data-tab="nego" onclick="gantiTabCustomer('nego')">Menunggu &amp; Negosiasi</button>
+        <button type="button" class="tab-btn" data-tab="proses" onclick="gantiTabCustomer('proses')">Bayar &amp; Dikerjakan</button>
         <button type="button" class="tab-btn" data-tab="selesai" onclick="gantiTabCustomer('selesai')">Selesai</button>
+        <button type="button" class="tab-btn" data-tab="batal" onclick="gantiTabCustomer('batal')">Batal / Sengketa</button>
       </div>
 
       <div class="list" id="daftar-pesanan-customer"></div>
     </section>
   </main>
 
-  <!-- popup pembayaran -->
+  <!-- popup pembayaran + upload bukti -->
   <div class="modal" id="modal-bayar" onclick="if(event.target.id==='modal-bayar') tutupModalBayar()">
-    <div class="modal-box">
+    <div class="modal-box lebar">
       <button type="button" class="modal-x" onclick="tutupModalBayar()">✕</button>
       <h2>Pembayaran Aman (Escrow)</h2>
-      <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">Dana ditahan aman oleh KanuKai dan baru diteruskan ke pengrajin setelah furniture selesai dikerjakan.</p>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">Dana ditahan aman oleh KanuKai, diverifikasi Admin, dan baru diteruskan ke pengrajin setelah furniture selesai dikerjakan.</p>
       <div class="hint" id="info-bayar-ringkas" style="margin-bottom:14px;"></div>
       <form class="form-modal" onsubmit="konfirmasiBayar(event)">
         <input type="hidden" id="bayar-pesanan-id">
         <div class="field">
           <label for="metode-bayar">Pilih Metode Pembayaran</label>
-          <select id="metode-bayar">
+          <select id="metode-bayar" onchange="perbaruiInfoRekening()">
             <option value="Transfer Bank Virtual Account">Transfer Bank Virtual Account (BCA / Mandiri / BRI)</option>
-            <option value="QRIS KanuKai">QRIS (Semua E-Wallet & Mobile Banking)</option>
+            <option value="QRIS KanuKai">QRIS (Semua E-Wallet &amp; Mobile Banking)</option>
             <option value="E-Wallet (GoPay / OVO / DANA)">E-Wallet (GoPay / OVO / DANA)</option>
           </select>
         </div>
-        <button type="submit" class="btn btn-hijau">Bayar Sekarang (Simulasi Escrow)</button>
+        <div class="hint" id="info-rekening-escrow"></div>
+        <div class="field">
+          <label>Unggah Bukti Transfer / Pembayaran</label>
+          <label class="area-foto" for="bayar-bukti" style="padding:18px 14px;">
+            <span class="ikon-foto">🧾</span>
+            <strong>Pilih foto / screenshot bukti bayar</strong>
+            <small id="info-bukti-bayar">Wajib unggah bukti transfer agar Admin dapat memverifikasi</small>
+          </label>
+          <input type="file" id="bayar-bukti" accept="image/*" style="display:none;" onchange="terimaBuktiBayar(this.files)">
+          <div class="preview-foto" id="preview-bukti-bayar"></div>
+        </div>
+        <div class="field">
+          <label for="bayar-catatan">Nama Pengirim / Catatan Transfer (opsional)</label>
+          <input type="text" id="bayar-catatan" placeholder="Contoh: Transfer a.n. Fakhri dari BCA">
+        </div>
+        <button type="submit" class="btn btn-hijau" id="btn-kirim-bayar">Kirim Bukti Pembayaran Escrow</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- popup pembatalan pesanan -->
+  <div class="modal" id="modal-batal" onclick="if(event.target.id==='modal-batal') tutupModalBatal()">
+    <div class="modal-box">
+      <button type="button" class="modal-x" onclick="tutupModalBatal()">✕</button>
+      <h2>Batalkan Pesanan</h2>
+      <div class="hint" id="info-batal-ringkas" style="margin-bottom:14px;"></div>
+      <form class="form-modal" onsubmit="konfirmasiBatalPesanan(event)">
+        <input type="hidden" id="batal-pesanan-id">
+        <div class="field">
+          <label for="batal-alasan">Alasan Pembatalan</label>
+          <textarea id="batal-alasan" rows="3" placeholder="Jelaskan alasan pembatalan pesanan..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-bahaya">Konfirmasi Batalkan Pesanan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- popup pengajuan sengketa / refund -->
+  <div class="modal" id="modal-sengketa" onclick="if(event.target.id==='modal-sengketa') tutupModalSengketa()">
+    <div class="modal-box lebar">
+      <button type="button" class="modal-x" onclick="tutupModalSengketa()">✕</button>
+      <h2>Ajukan Komplain / Sengketa Escrow</h2>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">Dana Escrow masih ditahan KanuKai. Jelaskan kendala pesananmu agar Admin dapat melakukan mediasi atau pengembalian dana (refund).</p>
+      <div class="hint" id="info-sengketa-ringkas" style="margin-bottom:14px;"></div>
+      <form class="form-modal" onsubmit="konfirmasiSengketa(event)">
+        <input type="hidden" id="sengketa-pesanan-id">
+        <div class="field">
+          <label for="sengketa-jenis">Jenis Pengajuan</label>
+          <select id="sengketa-jenis">
+            <option value="Ajukan Pengembalian Dana (Refund)">Ajukan Pengembalian Dana (Refund)</option>
+            <option value="Komplain Kualitas Pengerjaan">Komplain Kualitas Pengerjaan</option>
+            <option value="Keterlambatan Pengerjaan">Keterlambatan Pengerjaan</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sengketa-alasan">Kronologi &amp; Alasan Komplain</label>
+          <textarea id="sengketa-alasan" rows="3" placeholder="Jelaskan ketidaksesuaian ukuran, bahan, keterlambatan, atau kendala lainnya..." required></textarea>
+        </div>
+        <div class="field">
+          <label>Foto Bukti Kendala (opsional)</label>
+          <label class="area-foto" for="sengketa-bukti" style="padding:16px 12px;">
+            <span class="ikon-foto">📷</span>
+            <strong>Unggah foto bukti kondisi</strong>
+            <small id="info-bukti-sengketa">Opsional, membantu Admin memproses lebih cepat</small>
+          </label>
+          <input type="file" id="sengketa-bukti" accept="image/*" style="display:none;" onchange="terimaBuktiSengketa(this.files)">
+          <div class="preview-foto" id="preview-bukti-sengketa"></div>
+        </div>
+        <button type="submit" class="btn btn-bahaya">Kirim Pengajuan Sengketa</button>
       </form>
     </div>
   </div>
@@ -98,7 +168,7 @@
   <div class="modal" id="modal-ulasan" onclick="if(event.target.id==='modal-ulasan') tutupModalUlasan()">
     <div class="modal-box">
       <button type="button" class="modal-x" onclick="tutupModalUlasan()">✕</button>
-      <h2>Beri Rating & Ulasan</h2>
+      <h2>Beri Rating &amp; Ulasan</h2>
       <form class="form-modal" onsubmit="simpanUlasanForm(event)">
         <input type="hidden" id="ulasan-pesanan-id">
         <div class="field">
@@ -121,7 +191,7 @@
   </div>
 
   <footer class="footer">
-    <div class="footer-bottom">© 2026 KanuKai — Jasa Pembuatan & Perawatan Furniture Terpercaya.</div>
+    <div class="footer-bottom">© 2026 KanuKai — Jasa Pembuatan &amp; Perawatan Furniture Terpercaya.</div>
   </footer>
 
   <script src="js/customer.js"></script>
