@@ -1178,16 +1178,6 @@ function pastikanModalGlobal() {
             '<button class="btn btn-hijau" type="submit">Simpan Kata Sandi Baru</button>' +
             '<p class="ganti"><a href="#" onclick="tampilForm(\'login\'); return false;">Kembali ke halaman masuk</a></p>' +
           '</form>' +
-          '<div class="demo-box" id="auth-demo-box">' +
-            '<small>Coba cepat dengan akun demo (1 klik):</small>' +
-            '<div class="demo-pills">' +
-              '<button type="button" class="demo-pill" onclick="isiDemo(\'customer\',\'fakhri@kanukai.com\',\'customer123\')">Customer (Fakhri)</button>' +
-              '<button type="button" class="demo-pill" onclick="isiDemo(\'pengrajin\',\'afdy@kanukai.com\',\'pengrajin123\')">Pengrajin (Afdy)</button>' +
-              '<button type="button" class="demo-pill" onclick="isiDemo(\'pengrajin\',\'gara@kanukai.com\',\'pengrajin123\')">Pengrajin (Gara)</button>' +
-              '<button type="button" class="demo-pill" onclick="isiDemo(\'pengrajin\',\'naufal@kanukai.com\',\'pengrajin123\')">Pengrajin (Naufal)</button>' +
-              '<button type="button" class="demo-pill" onclick="isiDemo(\'admin\',\'admin@kanukai.com\',\'admin123\')">Admin</button>' +
-            '</div>' +
-          '</div>' +
         '</div>' +
       '</div>';
     document.body.insertAdjacentHTML("beforeend", modalHtml);
@@ -1353,14 +1343,6 @@ function bukaAkunMobile() {
   }
 }
 
-function isiDemo(role, email, pass) {
-  tampilForm("login");
-  document.getElementById("login-role").value = role;
-  document.getElementById("login-email").value = email;
-  document.getElementById("login-password").value = pass;
-  tampilToast("Akun demo siap. Klik Masuk untuk melanjutkan.", "sukses");
-}
-
 function toggleFieldPengrajin() {
   var role = document.getElementById("daftar-role").value;
   var box = document.getElementById("field-extra-pengrajin");
@@ -1405,10 +1387,6 @@ function tampilForm(nama) {
   };
   document.getElementById("modal-judul").textContent = judulMap[nama] || "Masuk ke KanuKai";
 
-  var demoBox = document.getElementById("auth-demo-box");
-  if (demoBox) {
-    demoBox.style.display = (nama === "login" || nama === "daftar") ? "block" : "none";
-  }
   var lupaHasil = document.getElementById("lupa-hasil-box");
   if (lupaHasil && nama !== "lupa") lupaHasil.style.display = "none";
   tampilPesan("");
