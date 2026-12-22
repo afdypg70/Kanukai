@@ -534,7 +534,7 @@ function unggahGambarStorage(fileList, prefix, maxFiles, callback) {
             var namaFile = tagPrefix + "-" + Date.now() + "-" + idx + "-" + Math.floor(Math.random() * 1000) + ".jpg";
             var up = await sb.storage.from("kanukai-media").upload(namaFile, blob, {
               contentType: "image/jpeg",
-              upsert: true
+              upsert: false
             });
             if (!up.error) {
               var pub = sb.storage.from("kanukai-media").getPublicUrl(namaFile);
